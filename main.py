@@ -34,23 +34,21 @@ class App:
         self.dataperso1 = [1, True, 160, 120, 0, 0, True, 0, False]
         self.dataperso2 = [2, True, 0, 0, 0, 0, True, 0, False]
         self.dataperso3 = [3, True, 0, 0, 0, 0, True, 0, False]
+        self.persou = 0
         self.perso = (
             self.dataperso0,
             self.dataperso1,
             self.dataperso2,
             self.dataperso3,
         )
-        self.persoutilise()
+        p = self.perso[self.persou]
         pyxel.run(self.update, self.draw)
 
-    def persoutilise(self):
-        self.persou = 0
 
-    def calculacceleration(self):
-        pass
 
 
     def update(self):
+        p = self.perso[self.persou]
         if pyxel.btnp(pyxel.KEY_Q):
             pyxel.quit()
 
@@ -109,44 +107,66 @@ class App:
         # dédoublement:
         if pyxel.btnp(pyxel.KEY_O) and p[7] > 1 and 1 == 1: # 1 == 1 seras remplacé par une vérif de si il y a un plafond
             for i in range(4):
-                q = self.perso[i]# q = le nouveau morceau
+                q = self.perso[i]# q = le nouveau
                 if q[8] == False:
                     q[8] = True
                     p[7] -= 1
                     q[4] = 0 # ça évite de stocker la vitesse entre les trucs
                     q[5] = 0 # en bref, je remet tout à 0
-                    q[6] = False
                     q[7] += 1
                     p[3] += 8 # c car je pense que le perso est généré du coin haut gache, ce qui fait que le perso décole
+                    q[2] = p[2]
+                    q[3] = p[3] - 8
                     self.persou = i
                     print(self.perso[3][8])
                     print("ttt")
                     break
 
         if pyxel.btnp(pyxel.KEY_P):
-            t = False
-            if self.persou == 0:
+            if pyxel.btnp(pyxel.KEY_P):
                 for i in range(1, 4):
-                    if self.perso[i][8] == True:
-                        self.persou = i
-                        t = True
+                    if self.perso[(self.persou + i) % 4][8]: # le %4 veut dire modula 4, dc ça permet de tester tout(merci à mon père pour me rapeler que le modulo existe)
+                        self.persou = (self.persou + i) % 4
                         break
-            elif self.persou == 1:
-                for i in range(2, 4):
-                    if self.perso[i][8] == True:
-                        self.persou = i
-                        t = True
-                        break
-            elif self.persou == 2:
-                    if self.perso[3][8] == True:
-                        self.persou = 3
-                        t = True
-            else:
-                self.persou = 0
-
-            if t == False:
-                self.persou = 0
+        if pyxel.btnp(pyxel.KEY_I) and 1 == 1: # 1 == 1 seras remplacé par une vérif pour un plafond
+            # if colision
+            for i in range(4):
                 t = True
+
+        if pyxel.btnp(pyxel.KEY_I) and 1 == 1: # 1 == 1 seras remplacé par une vérif pour un plafond
+            i = self.perso_en_contact()
+            if i != None:
+                q = self.perso[i]
+                p[7] += q[7]  # le perso actif récupère la taille de l'autre
+                q[7] = 0
+                q[8] = False  # l'autre disparaît
+
+    def touche(self, p, p2):
+        # Pour chaque perso, on calcule les 4 bords de son carré.
+        # perso[2] = x, perso[3] = y, perso[7] = taille (échelle), le sprite fait 8 pixels de base.
+        #ils ne se touchent pas
+        if p[2] + 8 * p[7] < p2[2]:  # le 1 est entièrement à gauche du 2
+            return False
+        if p[2] > p2[2] + 8 * p2[7]:  # le 1 est entièrement à droite du 2
+            return False
+        if p[3] + 8 * p[7] < p2[3]:  # le 1 est entièrement au-dessus du 2
+            return False
+        if p[3] > p2[3] + 8 * p2[7]:  # le 1 est entièrement en dessous du 2
+            return False
+
+        #ils se touchent
+        return True
+
+    def perso_en_contact(self):
+        p = self.perso[self.persou] # pk p n'est pas difine sans ça???????????????????!!!!!!!!!!!!!!!!!!! pk je dois rajouter ça pour que ça marche
+        for i in range(4):
+            if i != self.persou:
+                q = self.perso[i]
+                if q[8] == True:
+                    if self.touche(p, q):
+                        return i
+        return None
+
 
 
     def draw(self):
