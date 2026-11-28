@@ -1,12 +1,11 @@
 import pyxel
-import math
 
 # merci à la chaine inboundshovel pour l'idée de mettre tout en variable pour la lisibilitée.
 LARGEUR_MONDE = 640
 HAUTEUR_MONDE = 480
 ACCEL_SOL = 0.005
-ACCEL_AIR = 0.003
-FROTT_APPUI = 0.995  # frottement au sol, touche enfoncée
+ACCEL_AIR = 0.0035
+FROTT_APPUI = 0.991  # frottement au sol, touche enfoncée
 FROTT_LACHE = 0.99  # frottement au sol, touche lâchée (C pour l'arret)
 FROTT_AIR = 0.987
 VMIN = 0.06  # vitesse du début pour ne pas accéléré car c bizard sinon
@@ -31,10 +30,10 @@ class App:
         # l'indice 0 indique quel perso c'est, le 1er indique son état, vivant ou mort.
         # les 2e et 3e indiquent son emplacement, le 4e et 5e indiquent sa vitesse, le 6e indique s il est sur le sol ou non.
         # le 7e indique sa taille, le 8e indique si il est présent.
-        self.dataperso0 = [0, True, 160, 120, 0, 0, True, 32, True]
-        self.dataperso1 = [1, True, 160, 120, 0, 0, True, 8, False]
-        self.dataperso2 = [2, True, 0, 0, 0, 0, True, 8, False]
-        self.dataperso3 = [3, True, 0, 0, 0, 0, True, 8, False]
+        self.dataperso0 = [0, True, 160, 120, 0, 0, True, 4, True]
+        self.dataperso1 = [1, True, 160, 120, 0, 0, True, 0, False]
+        self.dataperso2 = [2, True, 0, 0, 0, 0, True, 0, False]
+        self.dataperso3 = [3, True, 0, 0, 0, 0, True, 0, False]
         self.perso = (
             self.dataperso0,
             self.dataperso1,
@@ -50,9 +49,6 @@ class App:
     def calculacceleration(self):
         pass
 
-    def isgrounded(self):
-        pass
-        # servira à modifier l'indice 6 de dataperso
 
     def update(self):
         if pyxel.btnp(pyxel.KEY_Q):
@@ -64,7 +60,7 @@ class App:
 
         #  AXE X
         if p[6]: # si le perso est au sol
-            accel = ACCEL_SOL
+            self.accel = ACCEL_SOL
             if direction != 0:
                 self.frott = FROTT_APPUI
             else:
@@ -84,7 +80,7 @@ class App:
             p[4] = 0 # on arrête le perso
 
         # AXE Y
-        if p[6] and (pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.KEY_SPACE)): # si au sol+ touche appuyée. j'ai mis espace au cas où.
+        if p[6] and (pyxel.btn(pyxel.KEY_UP) or pyxel.btn(pyxel.KEY_SPACE)): # si au sol+ touche appuyée. j'ai mis espace au cas où.
             p[5] = VITESSE_SAUT # p5 est la vitesse verticale
             p[6] = False # le perso deviens en l'air.
 
@@ -97,7 +93,7 @@ class App:
         p[3] += p[5]
 
 
-        # sol temporaire (sera remplacé par la tilemap)
+        # sol temporaire (sera remplacé par la tilemap(fait par ia pour pouvoir test))
         sol = HAUTEUR_MONDE - p[7]
         if p[3] >= sol and p[5] >= 0:
             p[3] = sol
@@ -108,6 +104,50 @@ class App:
 
         self.datacam[0] = p[2] - 160
         self.datacam[1] = p[3] - 120
+
+
+        # dédoublement:
+        if pyxel.btnp(pyxel.KEY_O) and p[7] > 1 and 1 == 1: # 1 == 1 seras remplacé par une vérif de si il y a un plafond
+            for i in range(4):
+                q = self.perso[i]# q = le nouveau morceau
+                if q[8] == False:
+                    q[8] = True
+                    p[7] -= 1
+                    q[4] = 0 # ça évite de stocker la vitesse entre les trucs
+                    q[5] = 0 # en bref, je remet tout à 0
+                    q[6] = False
+                    q[7] += 1
+                    p[3] += 8 # c car je pense que le perso est généré du coin haut gache, ce qui fait que le perso décole
+                    self.persou = i
+                    print(self.perso[3][8])
+                    print("ttt")
+                    break
+
+        if pyxel.btnp(pyxel.KEY_P):
+            t = False
+            if self.persou == 0:
+                for i in range(1, 4):
+                    if self.perso[i][8] == True:
+                        self.persou = i
+                        t = True
+                        break
+            elif self.persou == 1:
+                for i in range(2, 4):
+                    if self.perso[i][8] == True:
+                        self.persou = i
+                        t = True
+                        break
+            elif self.persou == 2:
+                    if self.perso[3][8] == True:
+                        self.persou = 3
+                        t = True
+            else:
+                self.persou = 0
+
+            if t == False:
+                self.persou = 0
+                t = True
+
 
     def draw(self):
         pyxel.cls(0)
@@ -121,8 +161,14 @@ class App:
         for gx in range(0, LARGEUR_MONDE, 16):
             pyxel.line(gx, 0, gx, HAUTEUR_MONDE, 1)
         # mettre scale=var pour changer la taille
-        pyxel.blt(self.perso[self.persou][2], self.perso[self.persou][3], 0, 32, 0, 32, 32)
+        for i in range(4):
+            a = self.perso[i]
+            if self.perso[i][8] == True:
+                pyxel.blt(a[2], a[3], 0, 16, 16, 8, 8,0,0,  a[7])
         pyxel.camera()
 
 
+ # l'indice 0 indique quel perso c'est, le 1er indique son état, vivant ou mort.
+        # les 2e et 3e indiquent son emplacement, le 4e et 5e indiquent sa vitesse, le 6e indique s il est sur le sol ou non.
+        # le 7e indique sa taille, le 8e indique si il est présent.
 App()
