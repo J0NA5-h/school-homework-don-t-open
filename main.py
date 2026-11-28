@@ -142,8 +142,7 @@ class App:
                 q[8] = False  # l'autre disparaît
 
     def touche(self, p, p2):
-        # Pour chaque perso, on calcule les 4 bords de son carré.
-        # perso[2] = x, perso[3] = y, perso[7] = taille (échelle), le sprite fait 8 pixels de base.
+        #Pour chaque perso, on calcule les 4 bords de son carré.
         #ils ne se touchent pas
         if p[2] + 8 * p[7] < p2[2]:  # le 1 est entièrement à gauche du 2
             return False
