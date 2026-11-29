@@ -82,23 +82,26 @@ class App:
             p[5] = VITESSE_SAUT # p5 est la vitesse verticale
             p[6] = False # le perso deviens en l'air.
 
-        if not p[6]:
-            p[5] = min(p[5] + GRAVITE, VCHUTE_MAX)
+        for i in range(4):
+            if not self.perso[i][6]:
+                self.perso[i][5] = min(self.perso[i][5] + GRAVITE, VCHUTE_MAX)
             #On ne prend que le résultat le plus petit entre p[5] + GRAVITE et VCHUTE_MAX pour éviter que la vitesse de chute soit infinie
 
         #position
         p[2] += p[4]
-        p[3] += p[5]
+        for i in range(4):
+            self.perso[i][3] += self.perso[i][5]
 
 
         # sol temporaire (sera remplacé par la tilemap(fait par ia pour pouvoir test))
         sol = HAUTEUR_MONDE - p[7]
-        if p[3] >= sol and p[5] >= 0:
-            p[3] = sol
-            p[5] = 0
-            p[6] = True
-        else:
-            p[6] = False
+        for i in range(4):
+            if self.perso[i][3] >= sol and self.perso[i][5] >= 0:
+                self.perso[i][3] = sol
+                self.perso[i][5] = 0
+                self.perso[i][6] = True
+            else:
+                self.perso[i][6] = False
 
         self.datacam[0] = p[2] - 160
         self.datacam[1] = p[3] - 120
@@ -118,14 +121,12 @@ class App:
                     q[2] = p[2]
                     q[3] = p[3] - 8
                     self.persou = i
-                    print(self.perso[3][8])
-                    print("ttt")
                     break
 
         if pyxel.btnp(pyxel.KEY_P):
             if pyxel.btnp(pyxel.KEY_P):
                 for i in range(1, 4):
-                    if self.perso[(self.persou + i) % 4][8]: # le %4 veut dire modula 4, dc ça permet de tester tout(merci à mon père pour me rapeler que le modulo existe)
+                    if self.perso[(self.persou + i) % 4][8]: # le %4 veut dire modula 4, dc ça permet de tester tout sans utiliser 4 if
                         self.persou = (self.persou + i) % 4
                         break
         if pyxel.btnp(pyxel.KEY_I) and 1 == 1: # 1 == 1 seras remplacé par une vérif pour un plafond
