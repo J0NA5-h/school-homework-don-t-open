@@ -129,10 +129,6 @@ class App:
                     if self.perso[(self.persou + i) % 4][8]: # le %4 veut dire modulo 4, dc ça permet de tester tout sans utiliser 4 if
                         self.persou = (self.persou + i) % 4
                         break
-        if pyxel.btnp(pyxel.KEY_I) and 1 == 1: # 1 == 1 seras remplacé par une vérif pour un plafond
-            # if colision
-            for i in range(4):
-                t = True
 
         if pyxel.btnp(pyxel.KEY_I) and 1 == 1: # 1 == 1 seras remplacé par une vérif pour un plafond
             p = self.perso[self.persou]
@@ -144,7 +140,6 @@ class App:
                             p[7] += q[7]
                             q[7] = 0
                             q[8] = False
-
 
 
 
