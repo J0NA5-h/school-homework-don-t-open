@@ -83,9 +83,57 @@ class App:
             p[6] = False # le perso deviens en l'air.
 
         for i in range(4):
-            if not self.perso[i][6]:
-                self.perso[i][5] = min(self.perso[i][5] + GRAVITE, VCHUTE_MAX)
-            #On ne prend que le résultat le plus petit entre p[5] + GRAVITE et VCHUTE_MAX pour éviter que la vitesse de chute soit infinie
+            if self.perso[i][8]:
+                if self.perso[i][5] >= 0: # ce serait marant d'essayer de sauter et ne pas pouvoir car t'es au sol
+                    a = self.perso[i]
+                    if a[7] == 1:
+                        tx = int(a[2]) // 8
+                        ty = int(a[3] + (16 * a[7]) / 2) // 8
+                        if pyxel.tilemaps[0].pget(tx, ty) in POISSON:
+                            a[3] = ty * 8 - 16 * a[7] / 2
+                            a[5] = 0
+                            a[6] = True
+                        else:
+                            a[6] = False
+                            a[5] = min(a[5] + GRAVITE, VCHUTE_MAX)
+
+                    elif a[7] == 2:
+                        tx = int(a[2]) // 8
+                        ty = int(a[3] + (12.5 * a[7]) / 2) // 8
+                        if pyxel.tilemaps[0].pget(tx, ty) in POISSON:
+                            a[3] = ty * 8 - 12.5 * a[7] / 2
+                            a[5] = 0
+                            a[6] = True
+                        else:
+                            a[6] = False
+                            a[5] = min(a[5] + GRAVITE, VCHUTE_MAX)
+
+                    elif a[7] == 3:
+                        tx = int(a[2]) // 8
+                        ty = int(a[3] + (10.5 * a[7]) / 2) // 8
+                        if pyxel.tilemaps[0].pget(tx, ty) in POISSON:
+                            a[3] = ty * 8 - 10.5 * a[7] / 2
+                            a[5] = 0
+                            a[6] = True
+                        else:
+                            a[6] = False
+                            a[5] = min(a[5] + GRAVITE, VCHUTE_MAX)
+
+                    elif a[7] == 4:
+                        tx = int(a[2]) // 8
+                        ty = int(a[3] + (10 * a[7]) / 2) // 8
+                        if pyxel.tilemaps[0].pget(tx, ty) in POISSON:
+                            a[3] = ty * 8 - 10 * a[7] / 2
+                            a[5] = 0
+                            a[6] = True
+                        else:
+                            a[6] = False
+                            a[5] = min(a[5] + GRAVITE, VCHUTE_MAX)
+
+                else:
+                    self.perso[i][6] = False
+                    self.perso[i][5] = min(self.perso[i][5] + GRAVITE, VCHUTE_MAX)
+
 
         #position
         p[2] += p[4]
@@ -93,22 +141,12 @@ class App:
             self.perso[i][3] += self.perso[i][5]
 
 
-        # sol temporaire (sera remplacé par la tilemap(initialement fait par ia pour pouvoir test, modifié pour que ça marche avec tous les persos))
-        sol = HAUTEUR_MONDE - p[7]
-        for i in range(4):
-            if self.perso[i][3] >= sol and self.perso[i][5] >= 0:
-                self.perso[i][3] = sol
-                self.perso[i][5] = 0
-                self.perso[i][6] = True
-            else:
-                self.perso[i][6] = False
-
         self.datacam[0] = p[2] - 160
         self.datacam[1] = p[3] - 120
 
 
         # dédoublement:
-        if pyxel.btnp(pyxel.KEY_O) and p[7] > 1 and 1 == 1: # 1 == 1 seras remplacé par une vérif de si il y a un plafond
+        if pyxel.btnp(pyxel.KEY_O) and p[7] > 1:
             for i in range(4):
                 q = self.perso[i]# q = le nouveau
                 if q[8] == False:
@@ -130,13 +168,15 @@ class App:
                         self.persou = (self.persou + i) % 4
                         break
 
-        if pyxel.btnp(pyxel.KEY_I) and 1 == 1: # 1 == 1 seras remplacé par une vérif pour un plafond
+        if pyxel.btnp(pyxel.KEY_I):
             p = self.perso[self.persou]
             for i in range(4):
                 if i != self.persou:
                     q = self.perso[i]
                     if q[8]:
                         if p[2] <= q[2] + 8 * q[7] and p[2] + 8 * p[7] >= q[2] and p[3] <= q[3] + 8 * q[7] and p[3] + 8 * p[7] >= q[3]:
+                            if p[7] == 1 and q[7] == 3:
+                                p[3] -= 8
                             p[7] += q[7]
                             q[7] = 0
                             q[8] = False
@@ -152,7 +192,7 @@ class App:
         # mettre scale=var pour changer la taille
         for i in range(4):
             a = self.perso[i]
-            if self.perso[i][8] == True:
+            if a[8] == True:
                 pyxel.blt(a[2], a[3], 0, 16, 16, 8, 8,0,0,  a[7])
         pyxel.camera()
 
