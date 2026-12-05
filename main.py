@@ -1,37 +1,8 @@
 import pyxel
 
 
-# merci à la chaine inboundshovel pour l'idée de mettre tout en variable pour la lisibilitée.
+from variables_NSI import *
 
-Acc = {
-    "sol" : 0.005,          # accélération au sol
-    "air" : 0.0035          # accélération dans les airs
-    }
-
-Frott = {
-    "appui" : 0.991,        # frottements lorsque la touche pour avancer et appuyée
-    "lache" : 0.99,         # frottements lorsque la touche pour avancer n'est pas appuyée
-    "air" : 0.987           # frottements dans les airs
-    }
-
-Vit = {
-    "v_min" : 0.06,         # vitesse du début pour ne pas accéléré car c bizarre sinon
-    "v_depart" : 0.03,      # en dessous, on donne le coup de départ ,doit être < VMIN
-    "v_arret" : 0.01,       # en dessous, sans touche, on s'arrête net
-    "v_saut" : -0.5,        # c'est la vitesse verticale au moment du saut (négatif = vers le haut)
-    "v_chutemax" : 0.8      # vitesse de chute maximale
-    }
-
-Glb = {
-    "gravite" : 0.0025,      #la force de la GRAVITEEEEEEEEE
-    "fps" : 600,             # j'ai mis à 600 car sinon ça rend mal (c'est sacadé,ect)
-    "tuiles" : {(1, 7)}     # j'ai vu sur YT qu'on devait mettre les tuiles de manière explicite pour les rendre solides
-    }
-
-
-
-
-# --- initialisation de pyxel ---
 pyxel.init(320, 240, title="les chats de M Barodine", fps = Glb["fps"], display_scale=2)
 pyxel.load("game.pyxres")
 
@@ -55,6 +26,44 @@ perso = (
     dataperso3,
 )  # pycharm a mis la liste sur plusieures lignes, et ça rend bien donc on garde
 
+
+def bords(a):
+    #renvoie (gauche, droite, haut, bas) de la hitbox du perso a.
+    #pyxel agrandit le sprite autour de son centre (x+4, y+4),
+    #donc la moitié de la taille vaut 4 * taille
+    demi = 4 * a[7]
+    return a[2] + 4 - demi, a[2] + 4 + demi, a[3] + 4 - demi, a[3] + 4 + demi
+
+
+def ligne_solide_gra(gauche, droite, y):
+    ty = int(y // 8)  #int enlève le .0
+    # -(-droite // 8) arrondit vers le haut (ya pas de symbole pour ça :( none )
+    for tx in range(int(gauche // 8), int(-(-droite // 8))):
+        if pyxel.tilemaps[0].pget(tx, ty) in Glb["tuiles"]:
+            return True
+    return False
+
+def ligne_solide_murs(haut, bas, x):
+    tx =int(x // 8)
+    for ty in range(int(haut // 8), int(-(-bas // 8))):
+        if pyxel.tilemaps[0].pget(tx,ty) in Glb["tuiles"]:
+            return True
+    return False
+
+
+def bouger_vertical(a):
+    #gravité + déplacement vertical + collision avec le sol pour le perso a
+    a[5] = min(a[5] + Glb["gravite"], Vit["v_chutemax"])
+    a[3] += a[5]
+    a[6] = False
+
+    if a[5] >= 0:  # on descend : on teste les pieds
+        gauche, droite, haut, bas = bords(a)
+        if ligne_solide_gra(gauche, droite, bas):
+            ty = int(bas // 8)
+            a[3] = ty * 8 - (4 + 4 * a[7])  # pieds posés sur le dessus de la tuile
+            a[5] = 0
+            a[6] = True
 
 
 while True:
@@ -87,46 +96,25 @@ while True:
     elif p[6] and abs(p[4]) < Vit["v_arret"]:  # même chose que au-dessus sauf que direction = 0
         p[4] = 0  # on arrête le perso
 
-    # verticale
+    # saut
     if p[6] and (pyxel.btn(pyxel.KEY_UP) or pyxel.btn(pyxel.KEY_SPACE)):  # si au sol+ touche appuyée. j'ai mis espace au cas où.
         p[5] = Vit["v_saut"]  # p5 est la vitesse verticale
         p[6] = False  # le perso deviens en l'air.
 
-    for i in range(4):
-        if perso[i][8]:
-            if perso[i][5] >= 0:  # ce serait marant d'essayer de sauter et ne pas pouvoir car t'es au sol
-                a = perso[i]
-                t = 0
-                if a[7] == 1:
-                    t = 16 * a[7] / 2
-
-                elif a[7] == 2:
-                    t = 12.5 * a[7] / 2
-
-                elif a[7] == 3:
-                    t = 10.5 * a[7] / 2
-
-                elif a[7] == 4:
-                    t = 10 * a[7] / 2
-                tx = int(a[2]) // 8
-                ty = int(a[3] + t) // 8
-                if pyxel.tilemaps[0].pget(tx, ty) in Glb["tuiles"]:
-                    a[3] = ty * 8 - t
-                    a[5] = 0
-                    a[6] = True
-                else:
-                    a[6] = False
-                    a[5] = min(a[5] + Glb["gravite"], Vit["v_chutemax"])
-
-            else:
-                perso[i][6] = False
-                perso[i][5] = min(perso[i][5] + Glb["gravite"], Vit["v_chutemax"])
-
-
-    # position
+    # position horizontale
+    pg, pd, ph, pb = bords(p)
+    if p[4] < 0:
+        if ligne_solide_murs(ph, pb, pg):
+            p[4] = 0
+    if p[4] > 0:
+        if ligne_solide_murs(ph, pb, pd):
+            p[4] = 0
     p[2] += p[4]
-    for i in range(4):
-        perso[i][3] += perso[i][5]
+
+    # vertical (gravité + collisions) pour tous les persos présents
+    for a in perso:
+        if a[8]:
+            bouger_vertical(a)
 
     datacam[0] = p[2] - 160
     datacam[1] = p[3] - 120
@@ -138,12 +126,12 @@ while True:
             if q[8] == False:
                 q[8] = True
                 p[7] -= 1
+                p[3] += 4  # le perso rétrécit autour de son centre : on descend de 4 pour garder les pieds au même endroit
                 q[4] = 0  # ça évite de stocker la vitesse entre les trucs
                 q[5] = 0  # en bref, je remet tout à 0 (ce serait marant mais débile si on pouvait stocker la vitesse)
-                q[7] += 1
-                p[3] += 8  # c car je pense que le perso est généré du coin haut gache, ce qui fait que le perso décole
+                q[7] = 1
                 q[2] = p[2]
-                q[3] = p[3] - 8
+                q[3] = (p[3] + 4 - 4 * p[7]) - 8  # le nouveau est posé juste au-dessus de la tête de p
                 persou = i
                 break
 
@@ -153,15 +141,17 @@ while True:
                 persou = (persou + i) % 4
                 break
 
+    # fusion
     if pyxel.btnp(pyxel.KEY_I):
         p = perso[persou]
         for i in range(4):
             if i != persou:
                 q = perso[i]
                 if q[8]:
-                    if p[2] <= q[2] + 8 * q[7] and p[2] + 8 * p[7] >= q[2] and p[3] <= q[3] + 8 * q[7] and p[3] + 8 * p[7] >= q[3]:
-                        if p[7] == 1:
-                            p[3] -= 8
+                    pg, pd, ph, pb = bords(p)
+                    qg, qd, qh, qb = bords(q)
+                    if pg <= qd and pd >= qg and ph <= qb and pb >= qh:
+                        p[3] -= 4 * q[7]  # le perso grossit autour de son centre : on monte pour garder les pieds au même endroit
                         p[7] += q[7]
                         q[7] = 0
                         q[8] = False
@@ -176,4 +166,4 @@ while True:
             pyxel.blt(a[2], a[3], 0, 16, 16, 8, 8, 0, 0, a[7])
     pyxel.camera()
 
-    pyxel.flip() # c'était géré par pyxel.run(update, draw) avant
+    pyxel.flip() # c'était géré par pyxel.run(update, draw) avantd
