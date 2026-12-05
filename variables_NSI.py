@@ -22,5 +22,7 @@ Vit = {
 Glb = {
     "gravite" : 0.0025,     #la force de la GRAVITEEEEEEEEE
     "fps" : 600,            # j'ai mis à 600 car sinon ça rend mal (c'est sacadé,ect)
-    "tuiles" : {(1, 7)}     # j'ai vu sur YT qu'on devait mettre les tuiles de manière explicite pour les rendre solides
+    "tuiles" : {(1, 7)},
+    "teleporteur" : {(4, 5)}
     }
+

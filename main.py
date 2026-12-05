@@ -1,6 +1,4 @@
 import pyxel
-
-
 from variables_NSI import *
 
 pyxel.init(320, 240, title="les chats de M Barodine", fps = Glb["fps"], display_scale=2)
@@ -25,6 +23,20 @@ perso = (
     dataperso2,
     dataperso3,
 )  # pycharm a mis la liste sur plusieures lignes, et ça rend bien donc on garde
+
+
+def remise_0():
+    for i in range(1, 4):
+        d = perso[(persou + i) % 4]
+        d[2] = 0
+        d[3] = 0
+        d[4] = 0
+        d[5] = 0
+        d[6] = True
+        d[7] = 0
+        d[8] = False
+        p[7] = 4
+        p[3] -= 8
 
 
 def bords(a):
@@ -156,6 +168,20 @@ while True:
                         q[7] = 0
                         q[8] = False
 
+    if pyxel.btnp(pyxel.KEY_T):
+        pg, pd, ph, pb = bords(p)
+        dejavu_ou_fait = False
+        for tx in range(int(pg // 8), int(-(-pd // 8))):
+            for ty in range(int(ph // 8), int(-(-pb // 8))):
+                if not dejavu_ou_fait and pyxel.tilemaps[0].pget(tx, ty) in Glb["teleporteur"]:
+                    dejavu_ou_fait = True
+                    if tx < 25:  # téléporteur de gauche
+                        remise_0()
+                        p[2] = 240
+                    else:  # téléporteur de droite
+                        remise_0()
+                        p[2] = 144
+
     pyxel.cls(0)
     pyxel.camera(datacam[0], datacam[1])
     pyxel.bltm(datacam[0], datacam[1], 0, datacam[0], datacam[1], 320, 240)
@@ -166,4 +192,7 @@ while True:
             pyxel.blt(a[2], a[3], 0, 16, 16, 8, 8, 0, 0, a[7])
     pyxel.camera()
 
-    pyxel.flip() # c'était géré par pyxel.run(update, draw) avantd
+    pyxel.flip() # c'était géré par pyxel.run(update, draw) avant
+    # l'indice 0 indique quel perso c'est, le 1er indique son état, vivant ou mort.
+    # les 2e et 3e indiquent son emplacement, le 4e et 5e indiquent sa vitesse, le 6e indique s il est sur le sol ou non.
+    # le 7e indique sa taille, le 8e indique si il est présent.
